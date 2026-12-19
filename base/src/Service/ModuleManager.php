@@ -15,6 +15,22 @@ class ModuleManager
         $this->modulesPath = platform_path('modules');
     }
 
+    /** Only installers use this list. Explicit activation still uses enable(). */
+    public function pendingDefaults(): array
+    {
+        return Module::pending()->orderBy('name')->pluck('name')
+            ->filter(function (string $name): bool {
+                $file = $this->modulesPath . '/' . $name . '/module.json';
+                if (! is_file($file)) {
+                    return true;
+                }
+
+                $manifest = json_decode(file_get_contents($file), true, 512, JSON_THROW_ON_ERROR);
+
+                return ($manifest['auto_enable'] ?? true) === true;
+            })->values()->all();
+    }
+
     /**
      * Discover modules from filesystem and sync with database.
      */
@@ -137,10 +153,14 @@ class ModuleManager
         // Run migrations
         $migrationsPath = $module->path . '/database/migrations';
         if (is_dir($migrationsPath)) {
-            Artisan::call('migrate', [
-                '--path' => str_replace(base_path() . '/', '', $migrationsPath),
+            $status = Artisan::call('migrate', [
+                '--path' => $migrationsPath,
+                '--realpath' => true,
                 '--force' => true,
             ]);
+            if ($status !== 0) {
+                return false;
+            }
         }
 
         // Update status

@@ -40,7 +40,7 @@ class InstallCommand extends Command
         $moduleManager = app(ModuleManager::class);
         $moduleManager->discover();
 
-        $modulesToActivate = Module::pending()->orderBy('name')->pluck('name')->toArray();
+        $modulesToActivate = $moduleManager->pendingDefaults();
 
         $this->components->info('Activate modules before module migrations...');
         foreach ($modulesToActivate as $moduleName) {
