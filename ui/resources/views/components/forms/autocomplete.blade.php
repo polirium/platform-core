@@ -3,6 +3,7 @@
     'description' => null,
     'name' => $attributes->wire('model')->value() ?? $attributes->whereStartsWith('name')->first(),
     'hint' => null,
+    'inline' => false,
 ])
 
 @php
@@ -13,14 +14,32 @@
     <x-form::label :description="$description">{{ $label }}</x-form::label>
 @endif
 
-<span class="position-relative"
-       x-data="{ show: false }">
+<div class="position-relative w-100"
+       x-data="{
+           show: false,
+           closeTimer: null,
+           open() {
+               clearTimeout(this.closeTimer);
+               this.show = true;
+           },
+           close() {
+               clearTimeout(this.closeTimer);
+               this.closeTimer = setTimeout(() => {
+                   if (!this.$el.contains(document.activeElement)) {
+                       this.show = false;
+                   }
+               }, 200);
+           },
+           destroy() {
+               clearTimeout(this.closeTimer);
+           }
+       }"
+       @focusin="open()"
+       @focusout="close()">
     <div class="input-icon">
         <input {{ $attributes->class(["form-control"]) }}
-            @focus="show = true"
-            @input="show = true"
-            @click="show = true"
-            @blur="setTimeout(() => show = false, 200)"
+            @input="open()"
+            @click="open()"
         />
         <span class="input-icon-addon">
             <span wire:loading.delay
@@ -32,7 +51,7 @@
             </span>
         </span>
     </div>
-    <div class="list-group list-group-flush bg-light position-absolute w-100 shadow custom-scrollbar"
+    <div @class(['list-group list-group-flush bg-light w-100 shadow custom-scrollbar', 'position-absolute' => !$inline])
          style="z-index: 1050; max-height: 300px; overflow-y: auto; margin-top: 4px;"
          x-show="show"
          x-cloak>
@@ -49,7 +68,7 @@
         </div>
         {{ $slot }}
     </div>
-</span>
+</div>
 
 @if ($hint)
     <small class="form-hint">{{ $hint }}</small>

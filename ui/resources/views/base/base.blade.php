@@ -6,6 +6,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta http-equiv="X-UA-Compatible" content="ie=edge" />
     <meta name="csrf-token" content="{{ csrf_token() }}" />
+    @if (\Illuminate\Support\Facades\Route::has('client.diagnostic') && request()->routeIs('products.payment', 'products.payment.v2') && (int) session('client.diagnostics_until', 0) > now()->timestamp)
+        @include('system.client-diagnostics')
+    @endif
+
     <link rel="icon" type="image/x-icon" href="{{ get_favicon() }}">
 
     <title>{{ page_title()->getTitle() ? page_title()->getTitle() . ' | ' : '' }}{{ get_title() }}</title>
@@ -16,9 +20,9 @@
     <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
     <script>
         // Fallback jQuery if CDN fails
-        window.jQuery || document.write('<script src="{{ asset('vendor/polirium/core/ui/libs/jquery/jquery.min.js') }}"><\/script>');
+        window.jQuery || document.write('<script src="{{ \Polirium\Core\UI\Support\AssetVersion::url('vendor/polirium/core/ui/libs/jquery/jquery.min.js') }}"><\/script>');
     </script>
-    <script src="{{ asset('vendor/polirium/core/ui/libs/inputmask/jquery.inputmask.min.js') }}"></script>
+    <script src="{{ \Polirium\Core\UI\Support\AssetVersion::url('vendor/polirium/core/ui/libs/inputmask/jquery.inputmask.min.js') }}"></script>
 
     @stack('styles')
 
@@ -49,8 +53,12 @@
 <body class="@yield('body-class', 'layout-fluid')">
     @yield('content')
 
-    @livewireScripts
+    {{ \Polirium\Core\UI\Support\AssetVersion::livewireScripts() }}
     {{ render_js() }}
+    @if (\Illuminate\Support\Facades\Route::has('client.version') && auth()->check() && auth()->user()->can('sales.payment.index'))
+        @include('system.client-version')
+    @endif
+
 
     @livewire('core/ui::script-action-ui.script')
 
